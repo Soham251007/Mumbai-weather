@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>Mumbai Weather & Traffic Watch - Live Radar & Ground Incidents</title>
+  <meta name="description" content="Clean, real-time interactive map of Mumbai with live weather telemetry, traffic overlays, community incident reporting, and AI route assistance."/>
+  
+  <!-- Fonts & Material Symbols -->
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+  
+  <!-- Leaflet CSS (Used by default or fallback) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          },
+          colors: {
+            googleBlue: '#1a73e8',
+            googleBlueHover: '#1557b0',
+            googleGreen: '#1e8e3e',
+            googleYellow: '#f9ab00',
+            googleRed: '#d93025'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body { margin: 0; padding: 0; overflow: hidden; }
+    .map-card-shadow { box-shadow: 0 2px 8px rgba(32,33,36,0.18), 0 1px 3px rgba(32,33,36,0.1); }
+    .modal-backdrop-blur { backdrop-filter: blur(4px); }
+    .leaflet-container { font-family: 'Inter', sans-serif !important; background: #e5e3df !important; }
+    .custom-marker-pin { display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .traffic-alert-pin, .roadblock-alert-pin, .hightraffic-alert-pin, .roadworks-alert-pin, .search-drop-pin {
+      background: transparent !important;
+      border: none !important;
+    }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-thumb { background: #dadce0; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #bdc1c6; }
+  </style>
+</head>
+
+<body class="bg-[#f8f9fa] font-sans text-[#202124] h-screen w-screen flex flex-col selection:bg-[#d2e3fc]">
+
+  <!-- Top Navigation Header (Clean & Minimalist) -->
+  <header class="h-16 w-full bg-white border-b border-[#dadce0] z-30 flex items-center justify-between px-4 gap-3 shrink-0">
+    
+    <!-- Brand & Live Telemetry Badge -->
+    <div class="flex items-center gap-3 shrink-0">
+      <div class="flex items-center gap-2 cursor-pointer" onclick="resetMapView()">
+        <div class="h-9 w-9 rounded-xl bg-[#e8f0fe] p-1.5 flex items-center justify-center border border-[#d2e3fc]">
+          <img alt="Mumbai Weather Watch" class="h-6 w-6 object-contain" src="/logo.svg" onerror="this.src='/avatar.png'"/>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-bold text-[16px] tracking-tight text-[#202124] leading-tight">Mumbai Watch</span>
+          <div class="flex items-center gap-1.5 text-[11px] text-[#5f6368]">
+            <span class="w-2 h-2 rounded-full bg-googleGreen animate-pulse"></span>
+            <span id="header-weather-summary" class="font-medium text-googleGreen">Loading telemetry...</span>
+            <span>•</span>
+            <span id="live-clock-display" class="font-mono text-[#1a73e8] font-semibold">--:--:-- IST</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Search Bar (Universal Mumbai Roads, Landmarks & Suburbs with Autocomplete) -->
+    <div class="relative flex-1 max-w-xl mx-2 sm:mx-6" id="search-container">
+      <div class="relative flex items-center bg-[#f1f3f4] hover:bg-[#e8eaed] focus-within:bg-white focus-within:shadow-md focus-within:border-[#1a73e8] rounded-full px-4 py-2 transition-all border border-transparent">
+        <span class="material-symbols-outlined text-[#5f6368] text-[20px] mr-2.5 select-none">search</span>
+        <input id="location-search-input" 
+               class="w-full bg-transparent text-[#202124] placeholder-[#5f6368] text-xs sm:text-sm outline-none border-none p-0 focus:ring-0" 
+               placeholder="Search roads, subways, or areas (e.g. Milan Subway, Dadar, WEH, BKC)..." 
+               type="text" 
+               autocomplete="off"
+               oninput="handleSearchInput(this.value)"
+               onfocus="handleSearchFocus()"
+               onkeydown="handleSearchKey(event)"/>
+        <button onclick="triggerQuickSearch()" class="p-1 hover:text-[#202124] text-[#5f6368] rounded-full" title="Search">
+          <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+        </button>
+      </div>
+      <!-- Autocomplete Dropdown -->
+      <div id="search-autocomplete-dropdown" class="hidden absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl map-card-shadow border border-[#dadce0] overflow-hidden z-50 max-h-72 overflow-y-auto divide-y divide-[#f1f3f4]"></div>
+    </div>
+
+    <!-- Top Right Actions -->
+    <div class="flex items-center gap-2 shrink-0">
+      
+      <!-- API Settings Button -->
+      <button onclick="openApiSettingsModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#dadce0] hover:bg-[#f1f3f4] text-[#3c4043] text-xs font-medium transition-colors" title="Configure Carto & AI Keys" type="button">
+        <span class="material-symbols-outlined text-base text-[#1a73e8]">tune</span>
+        <span class="hidden md:inline">API Keys</span>
+      </button>
+
+      <!-- Primary Action: Report Ground Reality -->
+      <button onclick="openReportDrawer()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-googleBlue text-white hover:bg-googleBlueHover hover:shadow-md transition-all text-xs font-semibold cursor-pointer" type="button">
+        <span class="material-symbols-outlined text-base">add_location_alt</span>
+        <span>Report Incident</span>
+      </button>
+
+      <!-- Contributor Auth Pill -->
+      <div id="auth-header-container">
+        <!-- Injected dynamically: Visitor button or Contributor profile badge -->
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Full-Screen Map Canvas Container -->
+  <main class="relative flex-1 w-full h-[calc(100vh-64px)] overflow-hidden">
+    
+    <!-- Citywide Emergency Broadcast Banner (Persistent from Database) -->
+    <div id="citywide-broadcast-banner" class="hidden absolute top-0 left-0 right-0 z-30 px-4 py-2 flex items-center justify-between text-xs font-semibold shadow-md transition-all">
+      <div class="flex items-center gap-2 max-w-4xl truncate">
+        <span class="material-symbols-outlined text-base animate-pulse shrink-0" id="broadcast-banner-icon">campaign</span>
+        <span class="font-bold uppercase tracking-wide shrink-0" id="broadcast-banner-title">IMD Alert</span>
+        <span class="font-normal opacity-90 truncate" id="broadcast-banner-msg">Emergency alert text</span>
+      </div>
+      <button onclick="dismissLocalAlertBanner()" class="p-1 hover:opacity-75 transition-opacity shrink-0 cursor-pointer" title="Dismiss banner view">
+        <span class="material-symbols-outlined text-sm">close</span>
+      </button>
+    </div>
+
+    <!-- Map Div (Leaflet Interactive Canvas) -->
+    <div id="map" class="w-full h-full z-0"></div>
+
+    <!-- Floating Top Map Layer Controls Pill -->
+    <div class="absolute top-4 left-4 z-20 flex flex-wrap items-center gap-2 pointer-events-auto">
+      <div class="flex items-center gap-1 bg-white p-1 rounded-full map-card-shadow border border-[#dadce0]">
+        
+        <!-- Live Traffic Toggle -->
+        <button id="btn-toggle-traffic" onclick="toggleTrafficLayer()" class="px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all bg-[#e8f0fe] text-googleBlue" type="button">
+          <span class="material-symbols-outlined text-base text-googleBlue">traffic</span>
+          <span>Live Traffic</span>
+        </button>
+
+        <!-- Weather Radar Toggle -->
+        <button id="btn-toggle-radar" onclick="toggleRadarLayer()" class="px-3 py-1.5 rounded-full text-xs font-medium text-[#3c4043] hover:bg-[#f1f3f4] flex items-center gap-1.5 transition-all" type="button">
+          <span class="material-symbols-outlined text-base text-[#1a73e8]">radar</span>
+          <span>Rain Radar</span>
+        </button>
+
+        <!-- Citizen Incidents Toggle -->
+        <button id="btn-toggle-incidents" onclick="toggleIncidentsLayer()" class="px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all bg-[#e6f4ea] text-googleGreen" type="button">
+          <span class="material-symbols-outlined text-base text-googleGreen">location_on</span>
+          <span id="incidents-pill-label">Reports (0)</span>
+        </button>
+
+        <div class="h-4 w-[1px] bg-[#dadce0] mx-0.5"></div>
+
+        <!-- Basemap Selector (Carto Voyager / Esri Streets / OSM / Satellite / Dark) -->
+        <div class="relative flex items-center">
+          <button id="btn-map-style" onclick="cycleMapStyle()" class="px-2.5 py-1.5 rounded-full text-xs font-medium text-[#5f6368] hover:text-[#202124] hover:bg-[#f1f3f4] flex items-center gap-1 transition-all" title="Click to Cycle Map Style" type="button">
+            <span class="material-symbols-outlined text-base text-[#1a73e8]">layers</span>
+            <span id="map-style-name">Carto Voyager (Key Active)</span>
+            <span class="material-symbols-outlined text-xs text-[#5f6368]">expand_more</span>
+          </button>
+          <select id="map-style-select" onchange="setMapStyle(this.value)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" title="Directly Select Map Style">
+            <option value="carto-voyager">Carto Voyager (Key Active)</option>
+            <option value="esri-streets">Esri Streets (No Key / 100% Clean)</option>
+            <option value="osm-standard">OpenStreetMap (100% Open-Source)</option>
+            <option value="satellite-hybrid">Satellite Hybrid</option>
+            <option value="carto-dark">Carto Dark Matter</option>
+          </select>
+        </div>
+
+        <!-- Reset Center -->
+        <button onclick="resetMapView()" class="p-1.5 rounded-full text-[#5f6368] hover:text-[#202124] hover:bg-[#f1f3f4] transition-all" title="Recenter Mumbai" type="button">
+          <span class="material-symbols-outlined text-base">my_location</span>
+        </button>
+      </div>
+
+      <!-- Authenticated Carto Map Active Chip -->
+      <div id="active-map-chip" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/95 map-card-shadow border border-[#dadce0] text-xs text-[#5f6368]">
+        <span class="w-2 h-2 rounded-full bg-googleGreen" id="active-map-dot"></span>
+        <span class="text-xs font-medium text-[#3c4043]" id="active-map-badge">Carto Voyager (Key Active)</span>
+      </div>
+
+      <!-- Official TomTom Traffic Live Speed Legend -->
+      <div id="traffic-legend" class="hidden sm:flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-white/95 map-card-shadow border border-[#dadce0] text-xs text-[#5f6368]">
+        <div class="flex items-center gap-1">
+          <span class="w-2 h-2 rounded-full bg-[#1e8e3e]"></span>
+          <span class="text-[11px] text-[#3c4043]">Fast</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <span class="w-2 h-2 rounded-full bg-[#f9ab00]"></span>
+          <span class="text-[11px] text-[#3c4043]">Slow</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <span class="w-2 h-2 rounded-full bg-[#d93025]"></span>
+          <span class="text-[11px] text-[#3c4043]">Heavy</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <span class="w-2 h-2 rounded-full bg-[#800000]"></span>
+          <span class="text-[11px] text-[#3c4043]">Gridlock</span>
+        </div>
+        <span class="text-[#dadce0]">|</span>
+        <button onclick="toggleAlertsFilter('roadblock')" class="flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-semibold transition-colors cursor-pointer" title="View Roadblocks">
+          <span class="w-1.5 h-1.5 rounded-full bg-red-600 animate-pulse"></span>
+          <span id="traffic-roadblocks-badge">0 Roadblocks</span>
+        </button>
+        <button onclick="toggleAlertsFilter('high_traffic')" class="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 text-[11px] font-semibold transition-colors cursor-pointer" title="View Heavy Traffic Jams">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+          <span id="traffic-jams-badge">0 Jams</span>
+        </button>
+        <span class="text-[#dadce0]">|</span>
+        <span class="text-[10px] text-googleBlue font-semibold flex items-center gap-0.5">
+          <span class="material-symbols-outlined text-xs">traffic</span> TomTom Live
+        </span>
+      </div>
+    </div>
+
+    <!-- Floating Google Maps-Style Place Card & Situational Safety Box -->
+    <div id="place-safety-card" class="hidden absolute top-4 right-4 z-30 w-[94vw] sm:w-[380px] bg-white rounded-2xl map-card-shadow border border-[#dadce0] overflow-hidden transition-all duration-300">
+      <!-- Populated dynamically by renderPlaceSafetyCard() -->
+    </div>
+
+    <!-- Floating Dockable Intelligence Panel (Clean, Minimizable bottom/side card) -->
+    <div id="intelligence-card" class="absolute bottom-4 left-4 z-20 w-[94vw] sm:w-[420px] max-h-[82vh] bg-white rounded-2xl map-card-shadow border border-[#dadce0] flex flex-col overflow-hidden transition-all duration-300">
+      
+      <!-- Panel Header & Clean Segmented Tabs -->
+      <div class="p-3 border-b border-[#dadce0] flex flex-col gap-2 shrink-0 bg-white">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-[#1a73e8] text-xl">insights</span>
+            <span class="text-sm font-bold text-[#202124]">Mumbai City Feed</span>
+          </div>
+          <div class="flex items-center gap-1">
+            <button onclick="togglePanelMinimize()" id="btn-panel-minimize" class="p-1 text-[#5f6368] hover:text-[#202124] rounded-full hover:bg-[#f1f3f4]" title="Minimize / Expand">
+              <span class="material-symbols-outlined text-lg" id="minimize-icon">expand_more</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 4 Clean Tabs (Reports, Live Traffic Alerts, Live News, AI) -->
+        <div class="flex items-center p-1 rounded-xl bg-[#f1f3f4] border border-[#dadce0] text-xs font-medium">
+          <button id="tab-btn-reports" onclick="switchPanelTab('reports')" class="flex-1 py-1.5 text-center rounded-lg bg-white text-googleBlue font-semibold shadow-sm transition-all text-[11px]">
+            Reports (<span id="tab-reports-count">0</span>)
+          </button>
+          <button id="tab-btn-traffic" onclick="switchPanelTab('traffic')" class="flex-1 py-1.5 text-center rounded-lg text-[#5f6368] hover:text-[#202124] transition-all text-[11px]">
+            Alerts (<span id="tab-traffic-count">0</span>)
+          </button>
+          <button id="tab-btn-news" onclick="switchPanelTab('news')" class="flex-1 py-1.5 text-center rounded-lg text-[#5f6368] hover:text-[#202124] transition-all text-[11px]">
+            News
+          </button>
+          <button id="tab-btn-assistant" onclick="switchPanelTab('assistant')" class="flex-1 py-1.5 text-center rounded-lg text-[#5f6368] hover:text-[#202124] transition-all flex items-center justify-center gap-0.5 text-[11px]">
+            <span class="material-symbols-outlined text-[13px] text-[#1a73e8]">smart_toy</span>
+            <span>AI</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Panel Body (Scrollable) -->
+      <div id="panel-body" class="flex-1 overflow-y-auto p-3 flex flex-col gap-3 max-h-[460px]">
+        
+        <!-- TAB 1: Ground Reports (Truthful, Clean, No Fake Placeholders) -->
+        <div id="tab-content-reports" class="flex flex-col gap-2.5">
+          <div id="incident-reports-list" class="flex flex-col gap-2.5">
+            <!-- Dynamically rendered: Clean cards or truthful empty state -->
+          </div>
+        </div>
+
+        <!-- TAB 2: Live Traffic & Roadblock Alerts -->
+        <div id="tab-content-traffic" class="hidden flex flex-col gap-2.5">
+          <div class="flex items-center justify-between text-[11px] text-[#5f6368] px-1">
+            <span>TomTom Live Incidents • Mumbai</span>
+            <span class="text-red-600 font-semibold flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-red-600 animate-ping"></span> Live Map Alerts
+            </span>
+          </div>
+          <!-- Filter chips -->
+          <div class="flex items-center gap-1.5 px-0.5 py-0.5">
+            <button onclick="setAlertsCategoryFilter('all')" id="filter-chip-all" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-googleBlue text-white transition-colors cursor-pointer">All Alerts</button>
+            <button onclick="setAlertsCategoryFilter('roadblock')" id="filter-chip-roadblock" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#f1f3f4] text-[#3c4043] hover:bg-[#e8eaed] transition-colors cursor-pointer">Roadblocks</button>
+            <button onclick="setAlertsCategoryFilter('high_traffic')" id="filter-chip-high_traffic" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#f1f3f4] text-[#3c4043] hover:bg-[#e8eaed] transition-colors cursor-pointer">Traffic Jams</button>
+          </div>
+          <div id="traffic-alerts-list" class="flex flex-col gap-2">
+            <!-- Dynamically populated with live alerts -->
+          </div>
+        </div>
+
+        <!-- TAB 2: Verified Real-Time News (Google News & Indian Express RSS) -->
+        <div id="tab-content-news" class="hidden flex flex-col gap-2.5">
+          <div class="flex items-center justify-between text-[11px] text-[#5f6368] px-1">
+            <span>Verified Sources Only • Last 48 Hours</span>
+            <span class="text-googleGreen font-medium flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-googleGreen animate-ping"></span> Live Web Surfed
+            </span>
+          </div>
+          <div id="verified-news-list" class="flex flex-col gap-2.5">
+            <!-- Dynamically populated with real articles -->
+          </div>
+        </div>
+
+        <!-- TAB 3: AI Route & Weather Assistant -->
+        <div id="tab-content-assistant" class="hidden flex flex-col gap-3">
+          <div class="p-3 rounded-xl bg-[#f8f9fa] border border-[#dadce0] flex flex-col gap-2">
+            <div class="text-xs font-semibold text-[#202124] flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[#1a73e8] text-base">psychology</span>
+              <span>Ask about roads, flooding, or suburban transit</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <input id="ai-query-input" type="text" placeholder="e.g. Is Western Express Highway clear right now?" class="w-full bg-white border border-[#dadce0] text-xs px-3 py-2 rounded-lg outline-none focus:border-[#1a73e8]" onkeydown="if(event.key==='Enter') submitAiQuery()"/>
+              <button onclick="submitAiQuery()" class="px-3 py-2 rounded-lg bg-googleBlue text-white hover:bg-googleBlueHover shrink-0 text-xs font-medium" title="Send Query">
+                <span class="material-symbols-outlined text-sm">send</span>
+              </button>
+            </div>
+          </div>
+          <div id="ai-response-container" class="hidden p-3 rounded-xl bg-[#e8f0fe] border border-[#d2e3fc] text-xs text-[#202124] leading-relaxed">
+            <!-- Injected answer -->
+          </div>
+          <div class="text-[11px] text-[#5f6368] px-1">
+            <span>AI synthesizes live telemetry, official IMD bulletins, and community reports in real time.</span>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Submit Ground Reality Modal (Clean, Flexible & Versatile) -->
+  <div id="report-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/40 modal-backdrop-blur p-4">
+    <div class="bg-white w-full max-w-lg rounded-2xl map-card-shadow border border-[#dadce0] overflow-hidden flex flex-col max-h-[90vh]">
+      
+      <!-- Modal Header -->
+      <div class="px-5 py-4 border-b border-[#dadce0] flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-googleBlue text-xl">emergency_share</span>
+          <span class="text-base font-bold text-[#202124]">Report Ground Reality</span>
+        </div>
+        <button onclick="closeReportDrawer()" class="p-1 rounded-full text-[#5f6368] hover:bg-[#f1f3f4]" type="button">
+          <span class="material-symbols-outlined text-base">close</span>
+        </button>
+      </div>
+
+      <!-- Modal Body (Form) -->
+      <form id="incident-form" onsubmit="submitIncidentReport(event)" class="p-5 overflow-y-auto flex flex-col gap-4">
+        
+        <!-- Inline Contributor Details (Dynamic) -->
+        <div id="drawer-contributor-section"></div>
+
+        <!-- Incident Category Picker -->
+        <div class="flex flex-col gap-1.5">
+          <label class="text-[11px] font-bold text-[#5f6368] uppercase tracking-wide">Category of Issue</label>
+          <select id="form-category" onchange="handleCategoryChange(this.value)" class="w-full bg-[#f8f9fa] border border-[#dadce0] text-[#202124] px-3 py-2 rounded-xl text-xs sm:text-sm outline-none focus:border-googleBlue">
+            <option value="traffic">🚗 Traffic Jam / Heavy Gridlock</option>
+            <option value="closure">🚧 Road Closure / Accident / Diversion</option>
+            <option value="waterlogging">🌊 Waterlogging / Drainage Overflow</option>
+            <option value="tree_fall">⚡ Fallen Tree / Debris / Wire Hazard</option>
+            <option value="railway">🚆 Suburban Railway Disruption</option>
+            <option value="other">📢 General Civic / Weather Issue</option>
+          </select>
+        </div>
+
+        <!-- Locality / Road Input -->
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between">
+            <label class="text-[11px] font-bold text-[#5f6368] uppercase tracking-wide">Mumbai Locality / Road / Landmark</label>
+            <button type="button" onclick="enableMapPickMode()" class="text-xs text-googleBlue hover:underline flex items-center gap-0.5">
+              <span class="material-symbols-outlined text-sm">touch_app</span> Pin on Map
+            </button>
+          </div>
+          <input id="form-locality" type="text" required placeholder="e.g. Western Express Highway near Santacruz, Milan Subway, Dadar TT..." class="w-full bg-[#f8f9fa] border border-[#dadce0] text-[#202124] px-3 py-2 rounded-xl text-xs sm:text-sm outline-none focus:border-googleBlue"/>
+          <input type="hidden" id="form-lat" value="19.0760"/>
+          <input type="hidden" id="form-lng" value="72.8777"/>
+          <div id="map-picked-note" class="hidden text-[11px] text-googleGreen font-medium flex items-center gap-1">
+            <span class="material-symbols-outlined text-sm">check_circle</span> Coordinates captured from map pin.
+          </div>
+        </div>
+
+        <!-- Details / What happened? -->
+        <div class="flex flex-col gap-1.5">
+          <label class="text-[11px] font-bold text-[#5f6368] uppercase tracking-wide">What's Happening? (Details for Commuters)</label>
+          <textarea id="form-description" required rows="3" placeholder="Describe what you see: e.g. 2 lanes blocked due to overturned truck; tailback extends to Kalanagar. BMC pump running..." class="w-full bg-[#f8f9fa] border border-[#dadce0] text-[#202124] p-3 rounded-xl text-xs sm:text-sm outline-none focus:border-googleBlue"></textarea>
+          <span class="text-[10px] text-[#5f6368]">AI will automatically analyze your report, assign severity, and summarize it for the live radar.</span>
+        </div>
+
+        <!-- Conditional Water Depth (ONLY shown if category is waterlogging) -->
+        <div id="water-depth-container" class="hidden flex flex-col gap-1.5 p-3 rounded-xl bg-[#e8f0fe] border border-[#d2e3fc]">
+          <label class="text-[11px] font-bold text-googleBlue uppercase tracking-wide">Estimated Water Depth (cm) - Optional</label>
+          <input id="form-water-level" type="number" min="0" max="250" placeholder="e.g. 25 cm (Knee-deep)" class="w-full bg-white border border-[#dadce0] text-[#202124] px-3 py-2 rounded-lg text-xs outline-none focus:border-googleBlue"/>
+        </div>
+
+        <!-- Optional Photo Upload -->
+        <div class="flex items-center justify-between p-3 rounded-xl border border-[#dadce0] bg-[#f8f9fa]">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-[#5f6368]">add_a_photo</span>
+            <div class="flex flex-col">
+              <span class="text-xs font-semibold text-[#202124]">Add Incident Photo</span>
+              <span id="photo-filename" class="text-[11px] text-[#5f6368]">Optional proof attachment</span>
+            </div>
+          </div>
+          <label class="px-3 py-1.5 rounded-lg bg-white border border-[#dadce0] hover:bg-[#e8eaed] text-xs font-medium text-[#3c4043] cursor-pointer">
+            Browse
+            <input id="form-photo" type="file" accept="image/*" class="hidden" onchange="handlePhotoSelect(event)"/>
+          </label>
+        </div>
+
+        <!-- Submit Button -->
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#dadce0]">
+          <button type="button" onclick="closeReportDrawer()" class="px-4 py-2 rounded-full border border-[#dadce0] text-[#3c4043] text-xs font-medium hover:bg-[#f1f3f4]">
+            Cancel
+          </button>
+          <button id="form-submit-btn" type="submit" class="px-6 py-2 rounded-full bg-googleBlue text-white text-xs font-semibold hover:bg-googleBlueHover transition-all flex items-center gap-1.5 shadow-sm">
+            <span class="material-symbols-outlined text-sm">send</span>
+            <span>Publish Report</span>
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  <!-- API Keys & Settings Modal -->
+  <div id="api-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/40 modal-backdrop-blur p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl map-card-shadow border border-[#dadce0] overflow-hidden flex flex-col">
+      <div class="px-5 py-4 border-b border-[#dadce0] flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[#1a73e8]">settings</span>
+          <span class="text-base font-bold text-[#202124]">Map & AI API Keys</span>
+        </div>
+        <button onclick="closeApiSettingsModal()" class="p-1 rounded-full text-[#5f6368] hover:bg-[#f1f3f4]">
+          <span class="material-symbols-outlined text-base">close</span>
+        </button>
+      </div>
+
+      <div class="p-5 flex flex-col gap-4">
+        <p class="text-xs text-[#5f6368] leading-relaxed">
+          The app uses 100% free, high-detail local street mapping (Esri World Street Map & Satellite Hybrid) with zero paid billing.
+        </p>
+
+        <!-- Carto Basemaps API Key -->
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold text-[#202124]">Carto Basemaps API Key</label>
+            <span id="carto-status-pill" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#e6f4ea] text-googleGreen">Connected</span>
+          </div>
+          <input id="input-carto-key" type="password" placeholder="Enter Carto API key" class="w-full bg-[#f8f9fa] border border-[#dadce0] text-xs px-3 py-2 rounded-xl outline-none focus:border-googleBlue font-mono"/>
+          <span class="text-[10px] text-[#5f6368]">Unlocks authenticated Carto Voyager & Dark Matter tiles with zero watermarks.</span>
+        </div>
+
+        <!-- Google Gemini API Key -->
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold text-[#202124]">Google Gemini AI Key</label>
+            <span id="gemini-status-pill" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#e6f4ea] text-googleGreen">Connected</span>
+          </div>
+          <input id="input-gemini-key" type="password" placeholder="Enter Gemini API key" class="w-full bg-[#f8f9fa] border border-[#dadce0] text-xs px-3 py-2 rounded-xl outline-none focus:border-googleBlue font-mono"/>
+          <span class="text-[10px] text-[#5f6368]">Powers Gemini for intelligent citizen incident summarization and conversational route query answering.</span>
+        </div>
+
+        <!-- TomTom Traffic API Key -->
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold text-[#202124]">TomTom Traffic API Key</label>
+            <span id="tomtom-status-pill" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#e6f4ea] text-googleGreen">Connected & Active</span>
+          </div>
+          <input id="input-tomtom-key" type="password" placeholder="Enter TomTom API key" class="w-full bg-[#f8f9fa] border border-[#dadce0] text-xs px-3 py-2 rounded-xl outline-none focus:border-googleBlue font-mono"/>
+          <span class="text-[10px] text-[#5f6368]">Enables official TomTom real-time traffic flow raster tiles across all Mumbai roads.</span>
+        </div>
+
+        <!-- Free Map Provider Info -->
+        <div class="p-3 rounded-xl bg-[#e6f4ea] border border-[#ceead6] flex flex-col gap-1 text-xs text-[#137333]">
+          <div class="font-bold flex items-center gap-1">
+            <span class="material-symbols-outlined text-sm">check_circle</span>
+            <span>100% Free High-Detail Map Stack Active</span>
+          </div>
+          <p class="text-[11px] text-[#137333] leading-relaxed">
+            Includes high-resolution local roads, highway shields, flyovers, subways, and Satellite Hybrid imagery with zero API keys or billing required.
+          </p>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#dadce0]">
+          <button onclick="closeApiSettingsModal()" class="px-4 py-2 rounded-full border border-[#dadce0] text-[#3c4043] text-xs font-medium hover:bg-[#f1f3f4]">
+            Cancel
+          </button>
+          <button onclick="saveApiKeys()" class="px-5 py-2 rounded-full bg-googleBlue text-white text-xs font-semibold hover:bg-googleBlueHover transition-all flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-sm">save</span>
+            <span>Save Keys</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contributor Authentication Modal (Registration & Login) -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/40 modal-backdrop-blur p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl map-card-shadow border border-[#dadce0] overflow-hidden flex flex-col">
+      <div class="px-5 py-4 border-b border-[#dadce0] flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-googleBlue text-xl" id="auth-modal-icon">assignment_ind</span>
+          <span id="auth-modal-title" class="text-sm font-bold text-[#202124]">Register as Contributor</span>
+        </div>
+        <button onclick="closeAuthModal()" class="p-1 rounded-full text-[#5f6368] hover:bg-[#f1f3f4]" type="button">
+          <span class="material-symbols-outlined text-base">close</span>
+        </button>
+      </div>
+
+      <!-- Action Required Notice -->
+      <div id="auth-modal-note" class="hidden mx-5 mt-4 p-2.5 rounded-xl bg-[#e8f0fe] border border-[#d2e3fc] text-xs text-googleBlue font-medium flex items-center gap-1.5">
+        <span class="material-symbols-outlined text-sm shrink-0">lock</span>
+        <span>Please register or sign in with your password before submitting an incident report.</span>
+      </div>
+
+      <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="p-5 flex flex-col gap-3">
+        <div id="auth-name-container" class="flex flex-col gap-1">
+          <label class="text-[11px] font-semibold text-[#5f6368]">Full Name</label>
+          <input id="auth-name" type="text" placeholder="e.g. Rohan Mehta" class="w-full bg-[#f8f9fa] border border-[#dadce0] text-xs px-3 py-2 rounded-xl outline-none focus:border-googleBlue"/>
+        </div>
+        <div class="flex flex-col gap-1">
+          <label class="text-[11px] font-semibold text-[#5f6368]">Email Address</label>
+          <input id="auth-email" type="email" required placeholder="name@domain.com" class="w-full bg-[#f8f9fa] border border-[#dadce0] text-xs px-3 py-2 rounded-xl outline-none focus:border-googleBlue"/>
+        </div>
+        <div class="flex flex-col gap-1">
+          <div class="flex items-center justify-between">
+            <label class="text-[11px] font-semibold text-[#5f6368]" id="auth-password-label">Set Password</label>
+            <span class="text-[10px] text-[#70757a]" id="auth-password-hint">Min. 6 characters</span>
+          </div>
+          <div class="relative flex items-center">
+            <input id="auth-password" type="password" required placeholder="Choose a password (min 6 characters)" minlength="6" class="w-full bg-[#f8f9fa] border border-[#dadce0] text-xs px-3 py-2 rounded-xl outline-none focus:border-googleBlue pr-8"/>
+            <button type="button" onclick="togglePasswordVisibility()" class="absolute right-2 text-[#5f6368] hover:text-[#202124]">
+              <span class="material-symbols-outlined text-sm" id="auth-pwd-toggle-icon">visibility</span>
+            </button>
+          </div>
+        </div>
+        <div id="auth-error-box" class="hidden p-2 rounded-xl bg-red-50 border border-red-200 text-[11px] text-googleRed font-medium"></div>
+
+        <button type="submit" class="w-full mt-2 py-2.5 rounded-full bg-googleBlue text-white text-xs font-semibold hover:bg-googleBlueHover transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+          <span id="auth-submit-text">Register & Set Password</span>
+        </button>
+
+        <div class="text-center pt-2 text-xs text-[#5f6368]">
+          <span id="auth-switch-text">Already have an account?</span>
+          <button type="button" onclick="toggleAuthMode()" class="text-googleBlue font-semibold hover:underline ml-1 cursor-pointer">
+            <span id="auth-switch-btn">Sign In</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main Application Logic (cache-busted to guarantee latest script loads) -->
+  <script src="/app.js?v=20260929_auth_required"></script>
+</body>
+</html>

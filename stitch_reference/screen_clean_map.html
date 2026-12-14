@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta content="web_dashboard" name="shell-type"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<style>
+    @layer base {
+      html, body { margin: 0; padding: 0; }
+      body { overscroll-behavior: none; }
+      main > :first-child { margin-top: 0 !important; }
+      main > :last-child { margin-bottom: 0 !important; }
+    }
+    ::-webkit-scrollbar { display: none; }
+    .google-card-shadow {
+      box-shadow: 0 1px 3px rgba(60,64,67,.2), 0 2px 6px rgba(60,64,67,.1);
+    }
+    .google-dropdown-shadow {
+      box-shadow: 0 4px 14px rgba(60,64,67,.18);
+    }
+  </style>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            "on-surface-variant": "#5f6368",
+            "error": "#d93025",
+            "error-container": "#fce8e6",
+            "surface-bright": "#ffffff",
+            "background": "#f8f9fa",
+            "surface-container-low": "#ffffff",
+            "surface": "#ffffff",
+            "on-surface": "#202124",
+            "on-background": "#202124",
+            "on-error-container": "#c5221f",
+            "secondary": "#5f6368",
+            "primary-container": "#e8f0fe",
+            "on-primary": "#ffffff",
+            "surface-container-lowest": "#ffffff",
+            "on-primary-container": "#1967d2",
+            "outline": "#dadce0",
+            "outline-variant": "#e8eaed",
+            "primary": "#1a73e8",
+            "surface-container-high": "#f1f3f4",
+            "surface-container": "#f8f9fa",
+            "google-green": "#1e8e3e",
+            "google-green-bg": "#e6f4ea",
+            "google-yellow": "#f9ab00",
+            "google-amber": "#e37400",
+            "google-amber-bg": "#fef7e0",
+            "map-water": "#c8dcfa",
+            "map-land": "#f8f9fa",
+            "map-road": "#ffffff",
+            "map-express": "#fde293"
+          },
+          borderRadius: {
+            "DEFAULT": "0.375rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "2xl": "1rem",
+            "full": "9999px"
+          },
+          spacing: {
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-2xs": "0.125rem",
+            "gutter": "1rem"
+          },
+          fontFamily: {
+            "body-md": ["Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif"],
+            "label-code": ["JetBrains Mono", "monospace"]
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-[#f8f9fa] font-body-md text-[#202124] min-h-screen antialiased flex flex-col">
+<!-- Top Navigation Header (Google Civic / Maps Style) -->
+<header class="fixed top-0 left-0 right-0 h-16 z-50 bg-white border-b border-[#dadce0] google-card-shadow">
+<div class="w-full h-full px-4 flex items-center justify-between gap-3">
+<!-- Brand & Status -->
+<div class="flex items-center gap-3 shrink-0">
+<button class="p-2 rounded-full hover:bg-[#f1f3f4] text-[#5f6368] transition-colors" title="Navigation menu" type="button">
+<span class="material-symbols-outlined text-xl">menu</span>
+</button>
+<div class="flex items-center gap-2.5">
+<div class="h-9 w-9 rounded-lg bg-[#e8f0fe] p-1 flex items-center justify-center shrink-0 border border-[#d2e3fc]">
+<img alt="Mumbai Weather Watch" class="h-7 w-7 object-contain" src="https://lh3.googleusercontent.com/aida/AEtjO1Wa10NRPSmlCouxOrku1pdOoX814IzGce1Qfn59kjPoOFY5H8bi4gjd3brBw3wpXNF49ws8svF7H5R49HoHwR2fDO9LbyBni-zdGKN-8c2TDY0PW-5KEVUtzu_oBpet2M--FY_c8AvoEyS8Z01WbwI13sx6IXf7A8Y4yGAIK19TDQmUizYvNMCGwWNO2syAJLvW0Fd4YJ2zkAt0QMjgMHkm1pxQ2ZLn63DrS4gLZzr3qL92eyIsHY_g6vs"/>
+</div>
+<div class="flex flex-col">
+<span class="font-semibold text-[17px] tracking-tight text-[#202124] leading-tight">Mumbai Weather Watch</span>
+<div class="flex items-center gap-1.5 text-[11px] text-[#5f6368]">
+<span class="inline-block w-2 h-2 rounded-full bg-[#1e8e3e]"></span>
+<span class="font-medium text-[#1e8e3e]">IMD Live Synced</span>
+<span>• Nowcast Model 2.4</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Google Maps Style Search Bar Pill -->
+<div class="flex-1 max-w-xl mx-2">
+<div class="relative flex items-center bg-[#f1f3f4] hover:bg-[#e8eaed] focus-within:bg-white focus-within:shadow-[0_1px_6px_rgba(32,33,36,0.28)] focus-within:border-transparent rounded-full px-4 py-2 transition-all border border-transparent">
+<span class="material-symbols-outlined text-[#5f6368] text-[20px] mr-2.5 select-none">search</span>
+<input class="w-full bg-transparent text-[#202124] placeholder-[#5f6368] text-[14px] outline-none border-none p-0 focus:ring-0" placeholder="Search Mumbai locations, wards, or landmarks (e.g. Dadar, Kurla, BKC)..." type="text"/>
+<div class="flex items-center gap-1 ml-2 text-[#5f6368]">
+<button class="p-1 hover:text-[#202124] rounded-full" title="Voice search" type="button">
+<span class="material-symbols-outlined text-[18px]">mic</span>
+</button>
+<span class="text-xs bg-white text-[#5f6368] border border-[#dadce0] px-1.5 py-0.5 rounded font-label-code text-[10px]">⌘K</span>
+</div>
+</div>
+</div>
+<!-- Right Header Actions -->
+<div class="flex items-center gap-2 shrink-0">
+<!-- Locality Selector -->
+<button class="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#dadce0] hover:bg-[#f8f9fa] text-[#3c4043] text-xs font-medium transition-colors" type="button">
+<span class="material-symbols-outlined text-[#1a73e8] text-base">location_on</span>
+<span>Colaba &amp; South Mumbai</span>
+<span class="material-symbols-outlined text-sm text-[#5f6368]">expand_more</span>
+</button>
+<!-- Report Ground Weather Button -->
+<button class="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#1a73e8] text-white hover:bg-[#1557b0] hover:shadow-md transition-all text-xs font-semibold" onclick="document.getElementById('report-drawer').classList.toggle('hidden')" type="button">
+<span class="material-symbols-outlined text-base">add_location_alt</span>
+<span class="hidden sm:inline">Report Ground Weather</span>
+<span class="sm:hidden">Report</span>
+</button>
+<!-- Notification Bell -->
+<div class="relative">
+<button class="p-2 rounded-full hover:bg-[#f1f3f4] text-[#5f6368] transition-colors relative" title="Alerts" type="button">
+<span class="material-symbols-outlined text-xl">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#d93025]"></span>
+</button>
+</div>
+<!-- User Profile Pill -->
+<div class="relative group">
+<button class="flex items-center gap-2 pl-1 pr-2 py-1 rounded-full hover:bg-[#f1f3f4] border border-[#e0e0e0] transition-all" type="button">
+<img alt="Rohan Mehta" class="w-7 h-7 rounded-full object-cover border border-[#dadce0]" src="https://lh3.googleusercontent.com/aida/AEtjO1VaLK90G99FdmTadRRsmtVidMRoScCPWUr0Go9PoBJusmPEpL1V37qev6Bued2ysZvjvD6pOMw0qY02yk2TuUlTkzyRCJHxe_mc-t3KQrlU8F2wrzs4FruELQlAvDQL5t3swqrS__NDsY-3vPXk9sMn1CKl5hOkzUK_hmqNlGrOWR_3TV2hnOmqr9uARL3q1Rbn-tq3Peu6bYWonDe_9kz064R_m8hPVdtZM17SnTXFaq-eA6u1tWrdrLc"/>
+<div class="hidden md:flex flex-col text-left leading-tight pr-0.5">
+<span class="text-xs font-medium text-[#202124]">Rohan Mehta</span>
+<span class="text-[10px] text-[#1e8e3e] font-medium">Spotter Lvl 3</span>
+</div>
+<span class="material-symbols-outlined text-xs text-[#5f6368]">expand_more</span>
+</button>
+<!-- Profile Dropdown -->
+<div class="absolute right-0 mt-2 w-60 rounded-xl bg-white google-dropdown-shadow border border-[#dadce0] py-2 invisible group-hover:visible opacity-0 group-hover:opacity-100 transition-all z-50">
+<div class="px-4 py-2 border-b border-[#f1f3f4]">
+<div class="text-sm font-semibold text-[#202124]">Rohan Mehta</div>
+<div class="text-xs text-[#5f6368]">rohan.mehta@weatherwatch.mumbai</div>
+<span class="inline-block mt-1 px-2 py-0.5 rounded-full bg-[#e6f4ea] text-[#1e8e3e] text-[10px] font-semibold">Reliability 98.4%</span>
+</div>
+<a class="flex items-center justify-between px-4 py-2 text-xs text-[#3c4043] hover:bg-[#f8f9fa] transition-colors" href="#">
+<span>My Field Submissions</span>
+<span class="px-1.5 py-0.5 rounded bg-[#f1f3f4] text-[#5f6368] font-medium text-[11px]">14</span>
+</a>
+<a class="flex items-center px-4 py-2 text-xs text-[#3c4043] hover:bg-[#f8f9fa] transition-colors" href="#">Settings &amp; Notifications</a>
+<div class="my-1 border-t border-[#f1f3f4]"></div>
+<a class="flex items-center justify-between px-4 py-2 text-xs text-[#d93025] hover:bg-[#fce8e6] transition-colors" href="#">
+<span>Sign out</span>
+<span class="material-symbols-outlined text-sm">logout</span>
+</a>
+</div>
+</div>
+</div>
+</div>
+</header>
+<!-- Left Google-Style App Drawer / Navigation Strip -->
+<aside class="fixed left-0 top-16 bottom-0 w-60 bg-white border-r border-[#dadce0] z-40 flex flex-col justify-between p-3">
+<div class="flex flex-col gap-1">
+<div class="px-3 py-1.5 text-[11px] font-semibold text-[#5f6368] uppercase tracking-wider">
+        Navigation
+      </div>
+<nav class="flex flex-col gap-0.5">
+<a aria-current="page" class="flex items-center gap-3 px-3 py-2 rounded-full font-medium text-xs bg-[#e8f0fe] text-[#1a73e8]" data-path="live-radar-nowcast" href="#">
+<span class="material-symbols-outlined text-[19px]">radar</span>
+<span>Live Map &amp; Radar</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-full text-xs text-[#3c4043] hover:bg-[#f1f3f4] transition-colors" data-path="ward-inundation-map" href="#">
+<span class="material-symbols-outlined text-[19px] text-[#5f6368]">flood</span>
+<span>Ward Inundation Map</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-full text-xs text-[#3c4043] hover:bg-[#f1f3f4] transition-colors" data-path="tide-high-tide-forecast" href="#">
+<span class="material-symbols-outlined text-[19px] text-[#5f6368]">tsunami</span>
+<span>High Tide &amp; Sea Surges</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-full text-xs text-[#3c4043] hover:bg-[#f1f3f4] transition-colors" data-path="citizen-reports" href="#">
+<span class="material-symbols-outlined text-[19px] text-[#5f6368]">groups</span>
+<span>Citizen Ground Reports</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-full text-xs text-[#3c4043] hover:bg-[#f1f3f4] transition-colors" data-path="suburban-transit-impact" href="#">
+<span class="material-symbols-outlined text-[19px] text-[#5f6368]">train</span>
+<span>Suburban Transit Lifeline</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-full text-xs text-[#3c4043] hover:bg-[#f1f3f4] transition-colors" data-path="telemetry-analytics" href="#">
+<span class="material-symbols-outlined text-[19px] text-[#5f6368]">analytics</span>
+<span>Station Telemetry</span>
+</a>
+</nav>
+</div>
+<!-- High Tide Warning Card -->
+<div class="p-3 rounded-xl bg-[#fef7e0] border border-[#fce8b2] flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<span class="text-[11px] font-bold text-[#b06000] uppercase tracking-wide flex items-center gap-1">
+<span class="material-symbols-outlined text-sm">warning</span> High Tide Advisory
+        </span>
+<span class="px-1.5 py-0.2 rounded bg-[#ea4335] text-white text-[10px] font-bold">ALERT</span>
+</div>
+<div class="text-[16px] text-[#202124] font-bold leading-tight">4.87m @ 14:42 IST</div>
+<div class="text-[11px] text-[#5f6368] leading-tight">
+        Arabian Sea swell + 65mm/h cloudburst alert over Mithi River basin. Sluice gates closed.
+      </div>
+</div>
+</aside>
+<!-- Main Body Content Area -->
+<div class="pl-60 pt-16 flex-1 flex flex-col">
+<main class="flex-1 bg-[#f8f9fa] p-4">
+<!-- Top Alert Ribbon (Google Civic Banner) -->
+<div class="mb-3 px-4 py-2 rounded-lg bg-white border border-[#dadce0] google-card-shadow flex flex-wrap items-center justify-between gap-3">
+<div class="flex items-center gap-2.5">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#fce8e6] text-[#d93025] text-xs font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-[#d93025] animate-ping"></span>
+            IMD Flash Nowcast
+          </span>
+<span class="text-xs text-[#202124] font-medium">
+            Convective cloudburst cluster moving NE across Mithi River basin (Kurla-Sion-Chembur corridor).
+          </span>
+</div>
+<div class="flex items-center gap-4 text-xs text-[#5f6368]">
+<span class="flex items-center gap-1 text-[#1a73e8] font-medium">
+<span class="material-symbols-outlined text-sm">waves</span> Spring High Tide: 4.41m @ 14:18 IST
+          </span>
+<span class="hidden md:inline text-[#dadce0]">|</span>
+<span class="hidden md:flex items-center gap-1">
+<span class="material-symbols-outlined text-sm text-[#5f6368]">air</span> Gusts: 48 km/h WSW
+          </span>
+<span class="hidden lg:inline text-[#dadce0]">|</span>
+<span class="hidden lg:flex items-center gap-1 text-[#202124]">
+<span class="material-symbols-outlined text-sm text-[#1a73e8]">water_drop</span> Santacruz AWS: 74 mm/h
+          </span>
+</div>
+</div>
+<!-- Main Tri-Panel Grid -->
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+<!-- LEFT PANEL: Hyper-Local Telemetry & Micro-Forecasts (3 cols) -->
+<div class="xl:col-span-3 flex flex-col gap-3">
+<!-- Met Station Current Weather Card -->
+<div class="bg-white rounded-xl border border-[#dadce0] p-4 google-card-shadow flex flex-col gap-3">
+<div class="flex items-center justify-between border-b border-[#f1f3f4] pb-2.5">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[#1a73e8] text-lg">routine</span>
+<span class="text-xs font-semibold text-[#5f6368]">IMD Station Colaba (43003)</span>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-[#e6f4ea] text-[#1e8e3e] text-[10px] font-semibold">LIVE</span>
+</div>
+<div class="flex items-baseline justify-between pt-1">
+<div>
+<div class="text-3xl font-bold tracking-tight text-[#202124]">
+                  29.4<span class="text-lg font-normal text-[#5f6368]">°C</span>
+</div>
+<div class="text-xs text-[#5f6368] mt-0.5">
+                  Feels like <span class="text-[#202124] font-semibold">34.8°C</span> • Very Humid
+                </div>
+</div>
+<div class="text-right">
+<span class="px-2.5 py-1 rounded-full bg-[#fce8e6] text-[#c5221f] text-xs font-bold block">
+                  Cloudburst Watch
+                </span>
+<span class="text-[11px] text-[#5f6368] mt-1 block">91% Saturation</span>
+</div>
+</div>
+<!-- Metric Grid 2x2 Clean -->
+<div class="grid grid-cols-2 gap-2 pt-1">
+<div class="p-2.5 rounded-lg bg-[#f8f9fa] border border-[#e8eaed]">
+<div class="text-[11px] font-medium text-[#5f6368] flex items-center gap-1">
+<span class="material-symbols-outlined text-sm text-[#1a73e8]">rainy</span> Rain Rate
+                </div>
+<div class="text-base font-bold text-[#202124] mt-1">42.0 <span class="text-xs font-normal text-[#5f6368]">mm/h</span></div>
+<div class="text-[10px] text-[#d93025] font-semibold">Heavy Torrential</div>
+</div>
+<div class="p-2.5 rounded-lg bg-[#f8f9fa] border border-[#e8eaed]">
+<div class="text-[11px] font-medium text-[#5f6368] flex items-center gap-1">
+<span class="material-symbols-outlined text-sm text-[#1a73e8]">tsunami</span> Sea Swell
+                </div>
+<div class="text-base font-bold text-[#202124] mt-1">3.2 <span class="text-xs font-normal text-[#5f6368]">m</span></div>
+<div class="text-[10px] text-[#e37400] font-semibold">Rough Coastal Sea</div>
+</div>
+<div class="p-2.5 rounded-lg bg-[#f8f9fa] border border-[#e8eaed]">
+<div class="text-[11px] font-medium text-[#5f6368] flex items-center gap-1">
+<span class="material-symbols-outlined text-sm text-[#5f6368]">speed</span> Barometer
+                </div>
+<div class="text-base font-bold text-[#202124] mt-1">997.4 <span class="text-xs font-normal text-[#5f6368]">hPa</span></div>
+<div class="text-[10px] text-[#5f6368]">Rapid Depression</div>
+</div>
+<div class="p-2.5 rounded-lg bg-[#f8f9fa] border border-[#e8eaed]">
+<div class="text-[11px] font-medium text-[#5f6368] flex items-center gap-1">
+<span class="material-symbols-outlined text-sm text-[#1e8e3e]">air</span> AQI
+                </div>
+<div class="text-base font-bold text-[#1e8e3e] mt-1">42 <span class="text-xs font-normal text-[#5f6368]">Good</span></div>
+<div class="text-[10px] text-[#1e8e3e]">Washed Pure Air</div>
+</div>
+</div>
+<!-- Astronomical High/Low Tide Timeline -->
+<div class="mt-1 p-3 rounded-lg bg-[#f8f9fa] border border-[#dadce0]">
+<div class="flex items-center justify-between mb-1.5">
+<span class="text-xs font-bold text-[#202124]">Arabian Sea Tidal Curve</span>
+<span class="px-2 py-0.5 rounded bg-[#fce8e6] text-[#d93025] text-[10px] font-bold">4.41m Peak</span>
+</div>
+<!-- Tide Graph Curve -->
+<div class="h-10 w-full relative flex items-center my-1">
+<svg class="w-full h-full overflow-visible" preserveaspectratio="none" viewbox="0 0 200 40">
+<path d="M0,28 C40,32 70,8 100,6 C130,4 160,34 200,30" fill="none" stroke="#dadce0" stroke-width="2"></path>
+<path d="M0,28 C40,32 70,8 100,6 C110,5 115,10 115,12" fill="none" stroke="#1a73e8" stroke-width="2.5"></path>
+<circle cx="100" cy="6" fill="#d93025" r="4"></circle>
+</svg>
+</div>
+<div class="flex justify-between text-xs text-[#5f6368] pt-1">
+<div><span class="text-[#d93025] font-semibold">▲ High 4.41m</span> @ 14:18</div>
+<div><span class="text-[#1e8e3e] font-semibold">▼ Low 0.98m</span> @ 20:34</div>
+</div>
+<div class="mt-2 text-[11px] text-[#5f6368] leading-snug bg-white p-2 rounded border border-[#e8eaed]">
+                ⚠️ <span class="text-[#b06000] font-semibold">Drainage Lock:</span> Sluice gates close at 13:45 IST. High tide combined with &gt;40mm rain creates severe water logging at Gandhi Market &amp; Hindmata.
+              </div>
+</div>
+</div>
+<!-- Ward Forecasts List -->
+<div class="bg-white rounded-xl border border-[#dadce0] p-4 google-card-shadow flex flex-col gap-2">
+<div class="flex items-center justify-between pb-1">
+<span class="text-xs font-bold text-[#202124]">Mumbai Ward 72h Outlook</span>
+<span class="text-[11px] text-[#1a73e8] font-semibold cursor-pointer">Expand</span>
+</div>
+<!-- Island City -->
+<div class="p-2.5 rounded-lg border border-[#e8eaed] hover:border-[#1a73e8] hover:bg-[#f8f9fa] transition-all cursor-pointer flex items-center justify-between">
+<div>
+<div class="text-xs font-semibold text-[#202124]">Island City (Colaba-Sion)</div>
+<div class="text-[11px] text-[#5f6368]">Coastal Downpours</div>
+</div>
+<div class="text-right flex items-center gap-2">
+<span class="material-symbols-outlined text-[#1a73e8] text-lg">thunderstorm</span>
+<div>
+<div class="text-xs font-bold text-[#202124]">85-110 mm</div>
+<span class="inline-block px-1.5 py-0.2 rounded bg-[#fef7e0] text-[#b06000] text-[9px] font-semibold">Orange</span>
+</div>
+</div>
+</div>
+<!-- Western Suburbs -->
+<div class="p-2.5 rounded-lg border border-[#e8eaed] hover:border-[#1a73e8] hover:bg-[#f8f9fa] transition-all cursor-pointer flex items-center justify-between">
+<div>
+<div class="text-xs font-semibold text-[#202124]">Western Suburbs (Bandra-Borivali)</div>
+<div class="text-[11px] text-[#5f6368]">Subway Flooding Vulnerability</div>
+</div>
+<div class="text-right flex items-center gap-2">
+<span class="material-symbols-outlined text-[#1a73e8] text-lg">rainy</span>
+<div>
+<div class="text-xs font-bold text-[#202124]">120-140 mm</div>
+<span class="inline-block px-1.5 py-0.2 rounded bg-[#fce8e6] text-[#c5221f] text-[9px] font-bold">Red Watch</span>
+</div>
+</div>
+</div>
+<!-- Eastern Suburbs -->
+<div class="p-2.5 rounded-lg border border-[#e8eaed] hover:border-[#1a73e8] hover:bg-[#f8f9fa] transition-all cursor-pointer flex items-center justify-between">
+<div>
+<div class="text-xs font-semibold text-[#202124]">Eastern Suburbs (Mithi Basin)</div>
+<div class="text-[11px] text-[#5f6368]">Kurla / Ghatkopar River Surge</div>
+</div>
+<div class="text-right flex items-center gap-2">
+<span class="material-symbols-outlined text-[#d93025] text-lg">flood</span>
+<div>
+<div class="text-xs font-bold text-[#d93025]">145 mm/24h</div>
+<span class="inline-block px-1.5 py-0.2 rounded bg-[#fce8e6] text-[#c5221f] text-[9px] font-bold">Red Alert</span>
+</div>
+</div>
+</div>
+<!-- Thane & Navi Mumbai -->
+<div class="p-2.5 rounded-lg border border-[#e8eaed] hover:border-[#1a73e8] hover:bg-[#f8f9fa] transition-all cursor-pointer flex items-center justify-between">
+<div>
+<div class="text-xs font-semibold text-[#202124]">Thane &amp; Navi Mumbai</div>
+<div class="text-[11px] text-[#5f6368]">High Wind Squalls + Thunder</div>
+</div>
+<div class="text-right flex items-center gap-2">
+<span class="material-symbols-outlined text-[#5f6368] text-lg">air</span>
+<div>
+<div class="text-xs font-bold text-[#202124]">60-80 mm</div>
+<span class="inline-block px-1.5 py-0.2 rounded bg-[#fef7e0] text-[#b06000] text-[9px] font-semibold">Yellow</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Spotter Profile Small Bar -->
+<div class="bg-white rounded-xl border border-[#dadce0] p-3 google-card-shadow flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-full bg-[#e8f0fe] border border-[#d2e3fc] flex items-center justify-center text-[#1a73e8] font-bold text-xs">
+                RM
+              </div>
+<div class="flex flex-col">
+<span class="text-xs font-semibold text-[#202124] leading-tight">Rohan Mehta (#4092)</span>
+<span class="text-[11px] text-[#1e8e3e] font-medium">98.4% Spotter Accuracy</span>
+</div>
+</div>
+<button class="p-1 rounded-full hover:bg-[#f1f3f4] text-[#5f6368]" title="Switch station" type="button">
+<span class="material-symbols-outlined text-base">swap_horiz</span>
+</button>
+</div>
+</div>
+<!-- CENTER VIEWPORT: Google Maps Themed Cartography & Overlays (6 cols) -->
+<div class="xl:col-span-6 flex flex-col gap-3">
+<!-- Interactive Map Container -->
+<div class="relative w-full h-[640px] rounded-2xl bg-[#c8dcfa] overflow-hidden border border-[#dadce0] google-card-shadow">
+<!-- Authentic Vector Map of Mumbai (Google Maps Cartography Look) -->
+<svg class="absolute inset-0 w-full h-full pointer-events-none" preserveaspectratio="xMidYMid slice" viewbox="0 0 800 1000">
+<!-- Water base fill (Arabian Sea) -->
+<rect fill="#c8dcfa" height="100%" width="100%"></rect>
+<!-- Arabian Sea bathymetry/water label -->
+<text fill="#8ab4f8" font-family="Inter, sans-serif" font-size="16" font-weight="600" letter-spacing="3" opacity="0.8" x="120" y="320">ARABIAN SEA</text>
+<text fill="#8ab4f8" font-family="Inter, sans-serif" font-size="14" font-weight="600" letter-spacing="2" opacity="0.7" x="140" y="700">MAHIM BAY</text>
+<text fill="#8ab4f8" font-family="Inter, sans-serif" font-size="14" font-weight="600" letter-spacing="2" opacity="0.7" x="610" y="600">THANE CREEK</text>
+<!-- Mumbai Salsette Landmass Vector (Crisp Google Maps Land Color: #f8f9fa / #f1f3f4) -->
+<path d="M 320,0 
+                       C 360,60 410,110 430,180 
+                       C 450,250 490,290 510,360 
+                       C 530,430 500,510 480,560 
+                       C 460,610 430,650 410,710 
+                       C 390,770 370,820 350,870 
+                       C 335,910 300,950 290,990 
+                       L 260,990 
+                       C 265,940 280,880 285,820 
+                       C 290,760 330,680 345,610 
+                       C 360,530 325,440 315,360 
+                       C 305,270 325,140 320,0 Z" fill="#f1f3f4" stroke="#dadce0" stroke-width="1.5"></path>
+<!-- Eastern Mainland / Navi Mumbai Peninsula -->
+<path d="M 520,380 C 540,440 550,530 530,620 C 510,710 480,800 450,900 L 680,900 C 690,750 710,550 660,380 Z" fill="#edf0f2" stroke="#dadce0" stroke-width="1"></path>
+<!-- Greenery Parks (Sanjay Gandhi National Park representation) -->
+<ellipse cx="440" cy="190" fill="#ceead6" opacity="0.8" rx="45" ry="60"></ellipse>
+<text fill="#137333" font-family="Inter, sans-serif" font-size="10" font-weight="500" x="410" y="190">SGNP Reserve</text>
+<!-- Shivaji Park & Coastal Parks -->
+<circle cx="370" cy="620" fill="#ceead6" r="10"></circle>
+<!-- Mithi River Channel (Google Maps Water Blue #c8dcfa with realistic winding) -->
+<path d="M 445,300 Q 420,380 405,450 T 365,515" fill="none" stroke="#8ab4f8" stroke-linecap="round" stroke-width="5"></path>
+<path d="M 445,300 Q 420,380 405,450 T 365,515" fill="none" stroke="#a8c7fa" stroke-linecap="round" stroke-width="3"></path>
+<text fill="#1967d2" font-family="Inter, sans-serif" font-size="10" font-weight="600" x="415" y="440">Mithi River (Swell Watch)</text>
+<!-- Major Arterial Highways (Google Yellow / White Highway style) -->
+<!-- Western Express Highway -->
+<path d="M 335,900 L 350,820 L 375,700 L 390,560 L 415,400 L 420,220" fill="none" stroke="#ffffff" stroke-width="6"></path>
+<path d="M 335,900 L 350,820 L 375,700 L 390,560 L 415,400 L 420,220" fill="none" stroke="#fde293" stroke-width="4"></path>
+<!-- Eastern Express Highway -->
+<path d="M 360,860 L 390,760 L 430,620 L 455,470 L 465,330 L 475,180" fill="none" stroke="#ffffff" stroke-width="6"></path>
+<path d="M 360,860 L 390,760 L 430,620 L 455,470 L 465,330 L 475,180" fill="none" stroke="#fde293" stroke-width="4"></path>
+<!-- Bandra-Worli Sea Link -->
+<path d="M 345,610 Q 330,640 338,690" fill="none" stroke="#ffffff" stroke-width="5"></path>
+<path d="M 345,610 Q 330,640 338,690" fill="none" stroke="#1a73e8" stroke-width="3"></path>
+<text fill="#1a73e8" font-family="Inter, sans-serif" font-size="10" font-weight="600" x="270" y="650">Bandra-Worli Sea Link</text>
+<!-- Local Connecting Streets (subtle white roads) -->
+<path d="M 360,760 L 325,760 M 375,700 L 410,700 M 390,560 L 430,580 M 350,820 L 380,820" fill="none" stroke="#ffffff" stroke-width="2.5"></path>
+<!-- Realistic Translucent Radar Contours (Soft Green to Orange) -->
+<ellipse cx="405" cy="510" fill="#34a853" fill-opacity="0.22" rx="140" ry="110"></ellipse>
+<ellipse cx="405" cy="510" fill="#fbbc04" fill-opacity="0.32" rx="100" ry="75"></ellipse>
+<ellipse cx="400" cy="505" fill="#fa7b17" fill-opacity="0.42" rx="65" ry="45"></ellipse>
+<ellipse cx="395" cy="500" fill="#ea4335" fill-opacity="0.55" rx="35" ry="25"></ellipse>
+<!-- Range Rings -->
+<circle cx="400" cy="500" fill="none" r="160" stroke="#1a73e8" stroke-dasharray="4 4" stroke-opacity="0.2" stroke-width="1"></circle>
+<circle cx="400" cy="500" fill="none" r="90" stroke="#1a73e8" stroke-dasharray="4 4" stroke-opacity="0.25" stroke-width="1"></circle>
+</svg>
+<!-- Map Floating Top Pill Toolbar (Google Maps Style) -->
+<div class="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-auto">
+<!-- Filter Segment Pills -->
+<div class="flex items-center gap-1.5 p-1 bg-white rounded-full google-card-shadow border border-[#dadce0] overflow-x-auto max-w-[85%]">
+<button class="px-3 py-1 rounded-full bg-[#1a73e8] text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm" type="button">
+<span class="w-2 h-2 rounded-full bg-white"></span> Radar (dBZ)
+                </button>
+<button class="px-3 py-1 rounded-full text-[#3c4043] hover:bg-[#f1f3f4] text-xs font-medium flex items-center gap-1.5 transition-colors" type="button">
+<span class="material-symbols-outlined text-sm text-[#1a73e8]">flood</span> Waterlogging
+                </button>
+<button class="px-3 py-1 rounded-full text-[#3c4043] hover:bg-[#f1f3f4] text-xs font-medium flex items-center gap-1.5 transition-colors" type="button">
+<span class="material-symbols-outlined text-sm text-[#5f6368]">air</span> Wind Vector
+                </button>
+<button class="hidden sm:flex px-3 py-1 rounded-full text-[#3c4043] hover:bg-[#f1f3f4] text-xs font-medium items-center gap-1.5 transition-colors" type="button">
+<span class="material-symbols-outlined text-sm text-[#1e8e3e]">verified_user</span> 84 Spotters
+                </button>
+</div>
+<!-- Layer Switcher Button -->
+<button class="w-9 h-9 rounded-full bg-white google-card-shadow border border-[#dadce0] flex items-center justify-center text-[#5f6368] hover:text-[#202124] hover:bg-[#f8f9fa] transition-colors" title="Map Layers" type="button">
+<span class="material-symbols-outlined text-lg">layers</span>
+</button>
+</div>
+<!-- Standard Google Maps Style Floating Zoom & Location Controls (Right Side) -->
+<div class="absolute right-3 bottom-24 flex flex-col gap-2 z-20 pointer-events-auto">
+<div class="flex flex-col bg-white rounded-lg google-card-shadow border border-[#dadce0] overflow-hidden">
+<button class="w-9 h-9 flex items-center justify-center text-[#5f6368] hover:bg-[#f1f3f4] hover:text-[#202124] transition-colors border-b border-[#dadce0]" title="Zoom In" type="button">
+<span class="material-symbols-outlined text-lg">add</span>
+</button>
+<button class="w-9 h-9 flex items-center justify-center text-[#5f6368] hover:bg-[#f1f3f4] hover:text-[#202124] transition-colors" title="Zoom Out" type="button">
+<span class="material-symbols-outlined text-lg">remove</span>
+</button>
+</div>
+<button class="w-9 h-9 rounded-lg bg-white google-card-shadow border border-[#dadce0] flex items-center justify-center text-[#1a73e8] hover:bg-[#f8f9fa] transition-colors" title="Your Location" type="button">
+<span class="material-symbols-outlined text-lg">my_location</span>
+</button>
+</div>
+<!-- Authentic Google Maps Style Map Pins -->
+<!-- Pin 1: Dadar Hindmata (Selected Alert Pin) -->
+<div class="absolute top-[49%] left-[45%] -translate-x-1/2 -translate-y-1/2 cursor-pointer z-30 group">
+<div class="flex flex-col items-center">
+<div class="flex items-center gap-1.5 px-2 py-1 rounded-full bg-white text-[#d93025] text-[11px] font-bold google-card-shadow border border-[#dadce0] whitespace-nowrap">
+<span class="w-2 h-2 rounded-full bg-[#d93025] animate-ping"></span>
+                  Hindmata: 14cm Flood
+                </div>
+<div class="w-7 h-7 -mt-1 rounded-full bg-[#d93025] text-white flex items-center justify-center shadow-md border-2 border-white">
+<span class="material-symbols-outlined text-sm">flood</span>
+</div>
+</div>
+</div>
+<!-- Pin 2: Milan Subway -->
+<div class="absolute top-[37%] left-[43%] -translate-x-1/2 -translate-y-1/2 cursor-pointer z-20 group">
+<div class="flex flex-col items-center">
+<div class="hidden group-hover:flex px-2 py-0.5 rounded bg-white text-[#b06000] text-[10px] font-semibold google-card-shadow border border-[#dadce0] whitespace-nowrap mb-0.5">
+                  Milan Subway Diverted
+                </div>
+<div class="w-6 h-6 rounded-full bg-[#f9ab00] text-white flex items-center justify-center shadow-md border-2 border-white">
+<span class="material-symbols-outlined text-xs">warning</span>
+</div>
+</div>
+</div>
+<!-- Pin 3: Kurla AWS Mithi -->
+<div class="absolute top-[44%] left-[54%] -translate-x-1/2 -translate-y-1/2 cursor-pointer z-20 group">
+<div class="flex flex-col items-center">
+<div class="px-1.5 py-0.5 rounded bg-white text-[#1a73e8] text-[10px] font-bold google-card-shadow border border-[#dadce0] whitespace-nowrap mb-0.5">
+                  Kurla: 86mm/h
+                </div>
+<div class="w-6 h-6 rounded-full bg-[#1a73e8] text-white flex items-center justify-center shadow-md border-2 border-white">
+<span class="material-symbols-outlined text-xs">water_drop</span>
+</div>
+</div>
+</div>
+<!-- Pin 4: Bandra Worli Sea Link -->
+<div class="absolute top-[48%] left-[36%] -translate-x-1/2 -translate-y-1/2 cursor-pointer z-20 group">
+<div class="flex flex-col items-center">
+<div class="hidden group-hover:flex px-2 py-0.5 rounded bg-white text-[#1e8e3e] text-[10px] font-medium google-card-shadow border border-[#dadce0] whitespace-nowrap mb-0.5">
+                  BWSL Flowing Normal
+                </div>
+<div class="w-5 h-5 rounded-full bg-[#1e8e3e] text-white flex items-center justify-center shadow-md border-2 border-white">
+<span class="material-symbols-outlined text-[11px]">check</span>
+</div>
+</div>
+</div>
+<!-- Pin 5: Colaba IMD Station -->
+<div class="absolute top-[78%] left-[37%] -translate-x-1/2 -translate-y-1/2 cursor-pointer z-20 group">
+<div class="flex flex-col items-center">
+<div class="px-1.5 py-0.5 rounded bg-white text-[#202124] text-[10px] font-medium google-card-shadow border border-[#dadce0] whitespace-nowrap mb-0.5">
+                  Colaba IMD
+                </div>
+<div class="w-5 h-5 rounded-full bg-[#5f6368] text-white flex items-center justify-center shadow-md border-2 border-white">
+<span class="material-symbols-outlined text-[11px]">location_city</span>
+</div>
+</div>
+</div>
+<!-- Selected Place Details Floating Sheet (Google Maps Place Card) -->
+<div class="absolute bottom-20 left-3 max-w-sm rounded-xl bg-white google-card-shadow border border-[#dadce0] p-3.5 z-20">
+<div class="flex items-start justify-between gap-2 mb-1.5">
+<div>
+<div class="flex items-center gap-1.5">
+<span class="text-sm font-bold text-[#202124]">Dadar East &amp; Parel</span>
+<span class="px-1.5 py-0.2 rounded bg-[#f1f3f4] text-[#5f6368] text-[10px] font-medium">Ward F/S</span>
+</div>
+<div class="text-[11px] text-[#5f6368] mt-0.5">
+                    IMD Alert: <span class="text-[#b06000] font-medium">Yellow</span> • Spotters: <span class="text-[#d93025] font-semibold">14cm Waterlogging</span>
+</div>
+</div>
+<button class="p-1 text-[#5f6368] hover:text-[#202124] rounded-full" type="button">
+<span class="material-symbols-outlined text-base">close</span>
+</button>
+</div>
+<div class="grid grid-cols-3 gap-1.5 py-2 my-1 text-center bg-[#f8f9fa] rounded-lg border border-[#e8eaed]">
+<div>
+<div class="text-[9px] text-[#5f6368] uppercase font-medium">Temp / Feel</div>
+<div class="text-xs font-bold text-[#202124]">29°C / 34°C</div>
+</div>
+<div>
+<div class="text-[9px] text-[#5f6368] uppercase font-medium">Rain Rate</div>
+<div class="text-xs font-bold text-[#d93025]">64 mm/h</div>
+</div>
+<div>
+<div class="text-[9px] text-[#5f6368] uppercase font-medium">BMC Drain</div>
+<div class="text-xs font-bold text-[#e37400]">Pumps Active</div>
+</div>
+</div>
+<div class="flex items-center justify-between text-xs pt-1">
+<span class="text-[#1e8e3e] font-medium flex items-center gap-1 text-[11px]">
+<span class="material-symbols-outlined text-sm">verified</span> 18 Ground Spotters Active
+                </span>
+<button class="text-[#1a73e8] hover:underline font-semibold flex items-center gap-0.5 text-xs" type="button">
+                  Details <span class="material-symbols-outlined text-sm">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- Radar Time-Scrubber Dock at Map Bottom (Clean White Pill Bar) -->
+<div class="absolute bottom-3 left-3 right-16 flex items-center justify-between gap-2 p-2 rounded-xl bg-white google-card-shadow border border-[#dadce0] z-20">
+<div class="flex items-center gap-2 shrink-0">
+<button class="w-7 h-7 rounded-full bg-[#1a73e8] text-white flex items-center justify-center hover:bg-[#1557b0] transition-colors" title="Play Doppler Loop" type="button">
+<span class="material-symbols-outlined text-base">play_arrow</span>
+</button>
+<span class="text-xs font-bold text-[#202124]">Doppler Loop</span>
+</div>
+<!-- Time Steps -->
+<div class="flex items-center gap-1 overflow-x-auto">
+<button class="px-2 py-0.5 rounded text-xs text-[#5f6368] hover:bg-[#f1f3f4]" type="button">12:00</button>
+<button class="px-2 py-0.5 rounded text-xs text-[#5f6368] hover:bg-[#f1f3f4]" type="button">12:30</button>
+<button class="px-2 py-0.5 rounded text-xs text-[#5f6368] hover:bg-[#f1f3f4]" type="button">13:00</button>
+<button class="px-2.5 py-0.5 rounded-full bg-[#fce8e6] text-[#d93025] text-xs font-bold" type="button">13:30 LIVE</button>
+<button class="px-2 py-0.5 rounded text-xs text-[#1a73e8] hover:bg-[#e8f0fe]" type="button">+15m</button>
+<button class="px-2 py-0.5 rounded text-xs text-[#1a73e8] hover:bg-[#e8f0fe]" type="button">+30m</button>
+</div>
+<!-- Legend dBZ Scale -->
+<div class="hidden lg:flex items-center gap-1.5 shrink-0 px-2 py-0.5 rounded bg-[#f8f9fa] border border-[#dadce0] text-[10px] text-[#5f6368]">
+<span>0</span>
+<div class="h-2 w-16 rounded-full bg-gradient-to-r from-[#81c995] via-[#fdd663] to-[#ea4335]"></div>
+<span>70 dBZ</span>
+</div>
+</div>
+</div>
+<!-- Google-Style Action Card: Notice flooded roads? -->
+<div class="p-3.5 rounded-xl bg-white border border-[#dadce0] google-card-shadow flex flex-col md:flex-row items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-[#e8f0fe] flex items-center justify-center text-[#1a73e8] shrink-0">
+<span class="material-symbols-outlined text-xl">add_alert</span>
+</div>
+<div>
+<div class="text-xs font-semibold text-[#202124]">Notice flooded roads or discrepancy with IMD radar?</div>
+<div class="text-[11px] text-[#5f6368]">Submit ground water levels or road closures to notify Mumbai commuters.</div>
+</div>
+</div>
+<button class="shrink-0 px-4 py-1.5 rounded-full bg-[#1a73e8] text-white text-xs font-semibold hover:bg-[#1557b0] transition-colors flex items-center gap-1.5" onclick="document.getElementById('report-drawer').classList.toggle('hidden')" type="button">
+<span class="material-symbols-outlined text-base">emergency_share</span>
+<span>Submit Ground Reality</span>
+</button>
+</div>
+<!-- Expandable Quick Report Form Drawer -->
+<div class="hidden p-4 rounded-xl bg-white border border-[#dadce0] google-card-shadow flex flex-col gap-3" id="report-drawer">
+<div class="flex items-center justify-between border-b border-[#dadce0] pb-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[#1a73e8]">add_location_alt</span>
+<span class="text-sm font-bold text-[#202124]">Submit Citizen Ground Observation</span>
+</div>
+<button class="p-1 rounded-full text-[#5f6368] hover:bg-[#f1f3f4]" onclick="document.getElementById('report-drawer').classList.add('hidden')" type="button">
+<span class="material-symbols-outlined text-base">close</span>
+</button>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+<div class="flex flex-col gap-1">
+<label class="text-[11px] font-semibold text-[#5f6368] uppercase">Mumbai Locality / Spot</label>
+<select class="w-full bg-[#f8f9fa] border border-[#dadce0] text-[#202124] px-3 py-1.5 rounded-lg text-xs outline-none focus:border-[#1a73e8]">
+<option selected="">Dadar East / Hindmata Flyover</option>
+<option>Milan Subway (Santacruz)</option>
+<option>King's Circle / Gandhi Market</option>
+<option>Sion Railway Station Low-lying</option>
+<option>Andheri Subway</option>
+<option>Kurla Station / Bail Bazar</option>
+<option>Chembur Shell Colony</option>
+<option>Marine Drive Promenade</option>
+</select>
+</div>
+<div class="flex flex-col gap-1">
+<label class="text-[11px] font-semibold text-[#5f6368] uppercase">Severity Condition</label>
+<select class="w-full bg-[#f8f9fa] border border-[#dadce0] text-[#202124] px-3 py-1.5 rounded-lg text-xs outline-none focus:border-[#1a73e8]">
+<option>🌊 Waterlogging / Above Curb Level (&gt;15 cm)</option>
+<option>⛈️ Unreported Violent Cloudburst (&gt;60mm/h)</option>
+<option>⛔ Road / Subway Closed by Traffic Police</option>
+<option>⚡ Tree Fall / Wire Disruption</option>
+<option>🚆 Railway Track Water Accumulation</option>
+<option>🟢 Normal Flow / Water Receding</option>
+</select>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<label class="text-[11px] font-semibold text-[#5f6368] uppercase">Details</label>
+<textarea class="w-full bg-[#f8f9fa] border border-[#dadce0] text-[#202124] p-2.5 rounded-lg text-xs outline-none focus:border-[#1a73e8] placeholder-[#5f6368]" placeholder="e.g. Water reached 1.5 ft near Gandhi Market bus stop. BMC pump running..." rows="2"></textarea>
+</div>
+<div class="flex flex-col sm:flex-row items-center justify-between gap-2 pt-1 border-t border-[#f1f3f4]">
+<div class="flex items-center gap-3 text-xs text-[#5f6368]">
+<button class="flex items-center gap-1 px-2.5 py-1 rounded border border-[#dadce0] hover:bg-[#f8f9fa] text-xs font-medium text-[#3c4043]" type="button">
+<span class="material-symbols-outlined text-sm">attach_file</span> Add Photo
+                </button>
+<label class="flex items-center gap-1.5 cursor-pointer">
+<input checked="" class="rounded border-[#dadce0] text-[#1a73e8] focus:ring-0" type="checkbox"/>
+<span class="text-[11px]">Publish as Rohan Mehta (Citizen Met #4092)</span>
+</label>
+</div>
+<button class="px-4 py-1.5 rounded-full bg-[#1a73e8] text-white text-xs font-semibold hover:bg-[#1557b0] transition-colors" onclick="alert('Ground report broadcasted to Mumbai Weather Watch network.'); document.getElementById('report-drawer').classList.add('hidden')" type="button">
+                Broadcast Report
+              </button>
+</div>
+</div>
+</div>
+<!-- RIGHT DOCKABLE TABBED INTELLIGENCE PANEL (3 cols) -->
+<div class="xl:col-span-3 flex flex-col gap-3">
+<!-- Dock Container -->
+<div class="bg-white rounded-xl border border-[#dadce0] p-4 google-card-shadow flex flex-col gap-3 min-h-[640px]">
+<!-- Google Segmented Tabs Switcher -->
+<div class="flex items-center p-1 rounded-lg bg-[#f1f3f4] border border-[#dadce0]">
+<button class="flex-1 py-1.5 text-center text-xs font-semibold rounded-md bg-white text-[#1a73e8] shadow-sm transition-all" id="tab-btn-citizen" onclick="switchRightTab('citizen')" type="button">
+                Field Reports
+              </button>
+<button class="flex-1 py-1.5 text-center text-xs font-medium rounded-md text-[#5f6368] hover:text-[#202124] transition-all" id="tab-btn-social" onclick="switchRightTab('social')" type="button">
+                X / Social
+              </button>
+<button class="flex-1 py-1.5 text-center text-xs font-medium rounded-md text-[#5f6368] hover:text-[#202124] transition-all" id="tab-btn-bmc" onclick="switchRightTab('bmc')" type="button">
+                BMC &amp; News
+              </button>
+</div>
+<!-- TAB 1 CONTENT: Citizen Ground Reports -->
+<div class="flex flex-col gap-2.5" id="tab-citizen">
+<!-- Filter Tags -->
+<div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+<span class="px-2.5 py-0.5 rounded-full bg-[#e8f0fe] text-[#1a73e8] text-[11px] font-semibold shrink-0">Selected: Dadar</span>
+<span class="px-2.5 py-0.5 rounded-full bg-[#f1f3f4] text-[#5f6368] hover:bg-[#e8eaed] text-[11px] shrink-0 cursor-pointer">Waterlogging</span>
+<span class="px-2.5 py-0.5 rounded-full bg-[#f1f3f4] text-[#5f6368] hover:bg-[#e8eaed] text-[11px] shrink-0 cursor-pointer">Railways</span>
+</div>
+<!-- Report Card 1: Milan Subway Warning -->
+<div class="p-3 rounded-lg border border-[#e8eaed] hover:border-[#dadce0] bg-white transition-all flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-[#d93025]"></span>
+<span class="text-xs font-bold text-[#202124]">Milan Subway Underpass</span>
+</div>
+<span class="text-[11px] text-[#5f6368]">4m ago</span>
+</div>
+<p class="text-xs text-[#3c4043] leading-relaxed">
+                  Water level rising quickly to 1.8 feet despite IMD showing moderate rain. BMC pump #2 active but struggling. Avoid low sedans!
+                </p>
+<div class="flex items-center justify-between pt-1 border-t border-[#f8f9fa]">
+<div class="flex items-center gap-1">
+<span class="text-[11px] text-[#5f6368] font-medium">@AamchiSpotter</span>
+<span class="text-[9px] bg-[#e6f4ea] text-[#1e8e3e] px-1 py-0.2 rounded font-semibold">Lvl 4</span>
+</div>
+<button class="flex items-center gap-1 px-2 py-0.5 rounded bg-[#f8f9fa] hover:bg-[#e8eaed] text-[#1a73e8] text-xs font-medium transition-colors" type="button">
+<span class="material-symbols-outlined text-xs">thumb_up</span> 42
+                  </button>
+</div>
+</div>
+<!-- Report Card 2: King's Circle Gandhi Market -->
+<div class="p-3 rounded-lg border border-[#e8eaed] hover:border-[#dadce0] bg-white transition-all flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-[#f9ab00]"></span>
+<span class="text-xs font-bold text-[#202124]">King's Circle / Gandhi Market</span>
+</div>
+<span class="text-[11px] text-[#5f6368]">12m ago</span>
+</div>
+<p class="text-xs text-[#3c4043] leading-relaxed">
+                  Knee-deep water near Maheshwari Udyan. BEST bus route 22 and 25 diverted via Kings Circle flyover.
+                </p>
+<div class="text-[10px] text-[#c5221f] font-medium bg-[#fce8e6] px-1.5 py-0.5 rounded inline-block">
+                  Differs from IMD Nowcast by +35mm/h
+                </div>
+<div class="flex items-center justify-between pt-1 border-t border-[#f8f9fa]">
+<span class="text-[11px] text-[#5f6368]">@MatungaResident</span>
+<button class="flex items-center gap-1 px-2 py-0.5 rounded bg-[#f8f9fa] hover:bg-[#e8eaed] text-[#1a73e8] text-xs font-medium transition-colors" type="button">
+<span class="material-symbols-outlined text-xs">thumb_up</span> 67
+                  </button>
+</div>
+</div>
+<!-- Report Card 3: Bandra-Worli Sea Link -->
+<div class="p-3 rounded-lg border border-[#e8eaed] hover:border-[#dadce0] bg-white transition-all flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-[#1e8e3e]"></span>
+<span class="text-xs font-bold text-[#202124]">Bandra-Worli Sea Link (BWSL)</span>
+</div>
+<span class="text-[11px] text-[#5f6368]">28m ago</span>
+</div>
+<p class="text-xs text-[#3c4043] leading-relaxed">
+                  Sea Link clear in both directions. Strong crosswinds ~42 km/h; two-wheelers banned today. Heavy sea spray over barrier.
+                </p>
+<div class="flex items-center justify-between pt-1 border-t border-[#f8f9fa]">
+<span class="text-[11px] text-[#5f6368]">@KunalB_Traffic</span>
+<button class="flex items-center gap-1 px-2 py-0.5 rounded bg-[#f8f9fa] hover:bg-[#e8eaed] text-[#1a73e8] text-xs font-medium transition-colors" type="button">
+<span class="material-symbols-outlined text-xs">thumb_up</span> 19
+                  </button>
+</div>
+</div>
+</div>
+<!-- TAB 2 CONTENT: Latest on X (Twitter Stream) -->
+<div class="hidden flex flex-col gap-2.5" id="tab-social">
+<div class="flex items-center justify-between text-xs text-[#5f6368] pb-1">
+<span class="font-medium">Aggregated #MumbaiRains</span>
+<span class="flex items-center gap-1 text-[#1e8e3e] font-semibold text-[11px]">
+<span class="w-1.5 h-1.5 rounded-full bg-[#1e8e3e] animate-ping"></span> Live Tweets
+                </span>
+</div>
+<!-- Tweet 1: MumbaiWeatherBlog -->
+<div class="p-3 rounded-lg border border-[#e8eaed] bg-white flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<div>
+<span class="text-xs font-bold text-[#202124]">Mumbai Weather Live</span>
+<span class="text-[11px] text-[#5f6368]">@MumbaiWeatherBlog</span>
+</div>
+<span class="text-[11px] text-[#5f6368]">6m</span>
+</div>
+<p class="text-xs text-[#202124]">
+                  Intense convective cloud band hovering over Kurla, Ghatkopar, and Chembur right now. Expect blinding downpours next 40 mins! <span class="text-[#1a73e8]">#MumbaiRains</span>
+</p>
+<div class="flex items-center gap-3 text-[#5f6368] text-[11px] pt-1">
+<span>🔁 382</span>
+<span>❤️ 1.2k</span>
+</div>
+</div>
+<!-- Tweet 2: Central Railway Alert -->
+<div class="p-3 rounded-lg border border-[#e8eaed] bg-white flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<div>
+<span class="text-xs font-bold text-[#202124]">Central Railway</span>
+<span class="text-[11px] text-[#5f6368]">@Central_Railway</span>
+</div>
+<span class="text-[11px] text-[#5f6368]">18m</span>
+</div>
+<p class="text-xs text-[#202124]">
+                  Suburban services running with 10-15 mins delay between Sion and Kurla due to water over tracks. Harbor Line running normal. <span class="text-[#1a73e8]">#MumbaiLocal</span>
+</p>
+<div class="flex items-center gap-3 text-[#5f6368] text-[11px] pt-1">
+<span>🔁 541</span>
+<span>❤️ 890</span>
+</div>
+</div>
+<!-- Tweet 3: BMC Disaster Alert -->
+<div class="p-3 rounded-lg border border-[#e8eaed] bg-white flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1">
+<span class="text-xs font-bold text-[#202124]">Disaster Mgmt BMC</span>
+<span class="material-symbols-outlined text-xs text-[#1a73e8]">verified</span>
+</div>
+<span class="text-[11px] text-[#5f6368]">32m</span>
+</div>
+<p class="text-xs text-[#202124]">
+                  High tide of 4.41 meters expected today at 14:18 hrs. Citizens are strictly advised to avoid venturing near promenade and beaches. Helpline: 1916.
+                </p>
+</div>
+</div>
+<!-- TAB 3 CONTENT: Official BMC & News Bulletins -->
+<div class="hidden flex flex-col gap-2.5" id="tab-bmc">
+<div class="flex items-center justify-between text-xs text-[#5f6368] pb-1">
+<span class="font-medium">Official Releases</span>
+<span class="text-[11px] text-[#1e8e3e] font-semibold">Verified</span>
+</div>
+<!-- Item 1 -->
+<div class="p-3 rounded-lg border border-[#e8eaed] bg-white flex flex-col gap-1">
+<span class="text-[10px] font-bold text-[#1a73e8] uppercase">CIVIC DEPLOYMENT</span>
+<h4 class="text-xs font-semibold text-[#202124] leading-snug">
+                  BMC activates 480 high-capacity dewatering pumps in low-lying chronically flooded zones across F/North and G/North wards.
+                </h4>
+<div class="flex items-center justify-between text-[11px] text-[#5f6368] pt-1">
+<span>Ward Operations Control</span>
+<span>1h ago</span>
+</div>
+</div>
+<!-- Item 2 -->
+<div class="p-3 rounded-lg border border-[#e8eaed] bg-white flex flex-col gap-1">
+<span class="text-[10px] font-bold text-[#d93025] uppercase">IMD COLABA BULLETIN</span>
+<h4 class="text-xs font-semibold text-[#202124] leading-snug">
+                  IMD Colaba Observatory predicts enhanced monsoon surge over Konkan coast for next 72 hours; Colaba registers 68mm in 6 hours.
+                </h4>
+<div class="flex items-center justify-between text-[11px] text-[#5f6368] pt-1">
+<span>Met Center Mumbai</span>
+<span>2h ago</span>
+</div>
+</div>
+<!-- Item 3 -->
+<div class="p-3 rounded-lg border border-[#e8eaed] bg-white flex flex-col gap-1">
+<span class="text-[10px] font-bold text-[#e37400] uppercase">COASTAL SLUICE ADVISORY</span>
+<h4 class="text-xs font-semibold text-[#202124] leading-snug">
+                  Arabian Sea high tide advisory: Sluice flood gates closed at Love Grove &amp; Cleveland Bunder till 15:30 PM.
+                </h4>
+<div class="flex items-center justify-between text-[11px] text-[#5f6368] pt-1">
+<span>Storm Water Dept</span>
+<span>3h ago</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Suburban Lifeline Status Card -->
+<div class="bg-white rounded-xl border border-[#dadce0] p-4 google-card-shadow flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="text-xs font-bold text-[#202124]">Suburban Railway Lifelines</span>
+<span class="text-[10px] font-bold text-[#e37400] bg-[#fef7e0] px-2 py-0.5 rounded-full">PARTIAL DELAYS</span>
+</div>
+<div class="grid grid-cols-3 gap-2 pt-1 text-center">
+<div class="p-2 rounded-lg bg-[#e6f4ea] border border-[#ceead6]">
+<div class="text-xs font-bold text-[#1e8e3e]">WR</div>
+<div class="text-[10px] text-[#137333] font-medium">Normal</div>
+</div>
+<div class="p-2 rounded-lg bg-[#fce8e6] border border-[#fad2cf]">
+<div class="text-xs font-bold text-[#d93025]">CR Main</div>
+<div class="text-[10px] text-[#c5221f] font-medium">15m Late</div>
+</div>
+<div class="p-2 rounded-lg bg-[#e6f4ea] border border-[#ceead6]">
+<div class="text-xs font-bold text-[#1e8e3e]">Harbour</div>
+<div class="text-[10px] text-[#137333] font-medium">Normal</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+<script>
+    function switchRightTab(tabName) {
+      document.getElementById('tab-citizen').classList.add('hidden');
+      document.getElementById('tab-social').classList.add('hidden');
+      document.getElementById('tab-bmc').classList.add('hidden');
+
+      const btnCitizen = document.getElementById('tab-btn-citizen');
+      const btnSocial = document.getElementById('tab-btn-social');
+      const btnBmc = document.getElementById('tab-btn-bmc');
+
+      [btnCitizen, btnSocial, btnBmc].forEach(btn => {
+        btn.className = "flex-1 py-1.5 text-center text-xs font-medium rounded-md text-[#5f6368] hover:text-[#202124] transition-all";
+      });
+
+      const activeClasses = "flex-1 py-1.5 text-center text-xs font-semibold rounded-md bg-white text-[#1a73e8] shadow-sm transition-all";
+
+      if (tabName === 'citizen') {
+        document.getElementById('tab-citizen').classList.remove('hidden');
+        btnCitizen.className = activeClasses;
+      } else if (tabName === 'social') {
+        document.getElementById('tab-social').classList.remove('hidden');
+        btnSocial.className = activeClasses;
+      } else if (tabName === 'bmc') {
+        document.getElementById('tab-bmc').classList.remove('hidden');
+        btnBmc.className = activeClasses;
+      }
+    }
+  </script>
+</body></html>
